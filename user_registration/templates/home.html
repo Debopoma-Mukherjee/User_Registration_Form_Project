@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Registration</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Toastr -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+
+    <!-- jQuery -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+    <!-- Toastr JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <style>
+    .email-valid {
+        color: green;
+        font-weight: bold;
+        font-size: 20px; 
+    }
+    .email-invalid {
+        color: red;
+        font-weight: bold;
+        font-size: 30px; 
+    }
+</style>
+
+</head>
+
+<script>
+toastr.options = {
+    closeButton: true,
+    progressBar: true,
+    positionClass: "toast-top-center",
+    timeOut: 5000
+};
+</script>
+
+<body class="bg-light">
+
+<div class="container mt-5 mb-5">
+<div class="row justify-content-center">
+<div class="col-md-8">
+
+<div class="card shadow">
+<div class="card-body">
+
+<h4 class="mb-4 text-center fw-bold">User Registration</h4>
+
+<form id="registerForm" method="POST" enctype="multipart/form-data" novalidate>
+{% csrf_token %}
+
+<!-- NAME -->
+<div class="mb-3 fw-bold">
+    <label>Name *</label>
+    {{ form.name }}
+    <div id="nameError" class="text-danger small"></div>
+</div>
+
+<!-- EMAIL -->
+<div class="mb-3 fw-bold">
+    <label>Email (optional)</label>
+    <div class="input-group">
+        {{ form.email }}
+
+        <span class="input-group-text" id="emailStatus">
+            <!-- icon comes here -->
+        </span>
+    </div>
+
+    <div id="emailError" class="text-danger small"></div>
+</div>
+
+<!-- GENDER -->
+<div class="mb-3 fw-bold">
+    <label>Gender *</label>
+    {{ form.gender }}
+    <div id="genderError" class="text-danger small"></div>
+</div>
+
+<!-- DOB -->
+<div class="mb-3 fw-bold">
+    <label>DOB *</label>
+    {{ form.dob }}
+    <div id="dobError" class="text-danger small"></div>
+</div>
+
+<!-- CONTACT -->
+<div class="mb-3 fw-bold">
+    <label>Contact *</label>
+    <div class="d-flex gap-2">
+        {{ form.mobile }}
+        {{ form.phone }}
+    </div>
+    <div id="contactError" class="text-danger small"></div>
+</div>
+
+<!-- STATE -->
+<div class="mb-3 fw-bold">
+    <label>State *</label>
+    {{ form.state }}
+    <div id="stateError" class="text-danger small"></div>
+</div>
+
+<!-- CITY -->
+<div class="mb-3 fw-bold">
+    <label>City</label>
+    {{ form.city }}
+</div>
+<!-- HOBBIES -->
+<div class="mb-3 fw-bold">
+    <label>Hobbies </label>
+    {{ form.hobbies }}
+    <div id="hobbiesError" class="text-danger small"></div>
+</div>
+
+<!-- PHOTO -->
+<div class="mb-3 fw-bold">
+    <label>Photo</label>
+    {{ form.photo }}
+</div>
+
+<!-- TERMS -->
+<div class="form-check mb-3">
+    <input type="checkbox" id="agree" class="form-check-input">
+    <label class="form-check-label">I agree to the Terms and Conditions</label>
+</div>
+
+<button type="submit" class="btn btn-primary w-100">Submit</button>
+
+</form>
+
+</div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- ===================== JS ===================== -->
+
+<script>
+/* EMAIL AJAX CHECK */
+const emailField = document.getElementById("id_email");
+const emailError = document.getElementById("emailError");
+const emailStatus = document.getElementById("emailStatus");
+
+emailField.addEventListener("input", function () {
+    const email = this.value.trim();
+
+    if (email === "") {
+        emailError.innerHTML = "";
+        emailStatus.innerHTML = "";
+        this.dataset.invalid = "false";
+        return;
+    }
+
+    fetch(`/check-email/?email=${email}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.exists) {
+                emailError.innerHTML = "";
+                emailStatus.innerHTML="&times;"
+                emailStatus.className="input-group-text email-invalid"
+                emailField.dataset.invalid = "true";
+            } else {
+                emailError.innerHTML = "";
+                emailStatus.innerHTML="&check;";
+                emailStatus.className="input-group-text email-valid"
+                emailField.dataset.invalid = "false";
+            }
+        });
+});
+</script>
+
+<script>
+/* FORM SUBMIT VALIDATION WITH FOCUS */
+document.getElementById("registerForm").addEventListener("submit", function (e) {
+
+    e.preventDefault(); // stop default submit
+
+    const nameField   = document.getElementById("id_name");
+    const dobField    = document.getElementById("id_dob");
+    const mobileField = document.getElementById("id_mobile");
+    const phoneField  = document.getElementById("id_phone");
+    const stateField  = document.getElementById("id_state");
+    const agreeBox    = document.getElementById("agree");
+
+    const nameError    = document.getElementById("nameError");
+    const genderError  = document.getElementById("genderError");
+    const dobError     = document.getElementById("dobError");
+    const contactError = document.getElementById("contactError");
+    const stateError   = document.getElementById("stateError");
+
+    // clear all errors
+    nameError.innerHTML = "";
+    emailError.innerHTML = "";
+    genderError.innerHTML = "";
+    dobError.innerHTML = "";
+    contactError.innerHTML = "";
+    stateError.innerHTML = "";
+
+    /* 1️⃣ NAME */
+    if (nameField.value.trim() === "") {
+        nameError.innerHTML = "Please enter your name.";
+        nameField.focus();
+        return;
+    }
+
+    /* 2️⃣ EMAIL EXISTS */
+    if(emailField.value.trim()!=="")
+    {
+        if(!emailField.value.includes("@")||!emailField.value.includes("."))
+        {
+            emailError.innerHTML="This email is invalid";
+            emailField.focus();
+            return;
+        }
+        if (emailField.value.endsWith(".") || emailField.value.startsWith("@")) {
+            emailError.innerHTML = "This email is invalid";
+            emailField.focus();
+            return;
+        }
+    }
+    if (emailField.value.trim() !== "" && emailField.dataset.invalid === "true") {
+        emailError.innerHTML = "This email already exists.";
+        emailField.focus();
+        return;
+    }
+
+    /* 3️⃣ GENDER */
+    if (!document.querySelector('input[name="gender"]:checked')) {
+        genderError.innerHTML = "Please select gender.";
+        document.getElementById("id_gender_0").focus();
+        return;
+    }
+
+    /* 4️⃣ DOB */
+    if (dobField.value.trim() === "") {
+        dobError.innerHTML = "Please select DOB.";
+        dobField.focus();
+        return;
+    }
+
+    /* 5️⃣ CONTACT */
+    if (mobileField.value.trim() === "" && phoneField.value.trim() === "") {
+        contactError.innerHTML = "Enter mobile or phone.";
+        mobileField.focus();
+        return;
+    }
+
+    /* 6️⃣ STATE */
+    if (stateField.value === "") {
+        stateError.innerHTML = "Please select state.";
+        stateField.focus();
+        return;
+    }
+
+    /* 7️⃣ TERMS */
+    if (!agreeBox.checked) {
+        toastr.error("Please agree to the Terms & Conditions");
+        agreeBox.focus();
+        return;
+    }
+
+    /* ✅ ALL OK */
+    this.submit();
+});
+</script>
+
+<script>
+/* STATE → CITY AJAX */
+document.getElementById("id_state").addEventListener("change", function () {
+
+    const stateId = this.value;
+    const citySelect = document.getElementById("id_city");
+
+    if (stateId === "") {
+        citySelect.innerHTML = "<option value=''>Select City</option>";
+        return;
+    }
+
+    citySelect.innerHTML = "<option value=''>Loading...</option>";
+
+    fetch(`/load-cities/?state_id=${stateId}`)
+        .then(res => res.json())
+        .then(data => {
+            citySelect.innerHTML = "<option value=''>Select City</option>";
+
+            data.forEach(city => {
+                citySelect.innerHTML +=
+                    `<option value="${city.id}">${city.name}</option>`;
+            });
+        })
+        .catch(err => {
+            console.error("City load error:", err);
+        });
+});
+</script>
+
+
+</body>
+</html>
